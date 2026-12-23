@@ -19,6 +19,7 @@ type: custom:air-to-air-heatpump-card
 name: Mitsubishi Hero 25
 entity: climate.heatpump_climate
 outdoor: sensor.heatpump_outdoor_temperature
+operating: binary_sensor.heatpump_operating
 frequency: sensor.heatpump_compressor_frequency
 power: sensor.heatpump_power
 energy: sensor.heatpump_energy
@@ -33,7 +34,7 @@ horizontal: select.heatpump_horizontal_vane
 
 ## Interpretation
 
-- Frequency in Hz takes priority over climate action. Outdoor fan speed and refrigerant flow are illustrative, not measured. Defrost reverses the illustrated flow and pauses both fans.
+- The optional operating binary sensor takes precedence over frequency. Map it to the indoor unit operating flag (CN105 status byte 4). If unavailable, positive Hz or an active climate action indicates operation. Active operation with zero or missing Hz displays “Hz saknas”. The flag does not measure shaft speed. Outdoor fan speed and refrigerant flow are illustrative, not measured. Defrost reverses the illustrated flow and pauses both fans.
 - The indoor fan uses levels such as LOW and HIGH. Vane arrows indicate direction. Energy is the cumulative meter reading.
 - Optional connected and defrost binary sensors use on/off. If configured, age must report seconds since the last pump response. At 60 seconds the card suppresses live readings.
 - Use matching temperature units on the outdoor sensor and climate entity. Other models and HACS installation have not yet been verified.
