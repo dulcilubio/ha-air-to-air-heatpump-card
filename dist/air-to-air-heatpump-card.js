@@ -38,7 +38,7 @@ draw('rotor',5,i=>'<path transform="rotate('+72*i+' 505 256)" d="M505 256Q452 20
 draw('grid',10,i=>'<circle cx="505" cy="256" r="'+(17+i*6)+'"/>')
 draw('wind',7,i=>'<path d="M'+(73+i*32)+' 250q0 52 '+((i-3)*14)+' 109"/>')
 
- this.ids={control:config.entity,inside:config.entity,setpoint:config.entity,title:config.entity,watts:config.power,hz:config.frequency,energy:config.energy,outside:config.outdoor,fanLabel:config.fan,status:config.status,vane:config.vertical}
+ this.ids={compLabel:config.operating,control:config.entity,inside:config.entity,setpoint:config.entity,title:config.entity,watts:config.power,hz:config.frequency,energy:config.energy,outside:config.outdoor,fanLabel:config.fan,status:config.status,vane:config.vertical}
  for(const [id,entityId] of Object.entries(this.ids))if(entityId){
  $(id).dataset.id=entityId
  $(id).onclick=()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId},bubbles:true,composed:true}))
@@ -57,7 +57,11 @@ draw('wind',7,i=>'<path d="M'+(73+i*32)+' 250q0 52 '+((i-3)*14)+' 109"/>')
  const ok=valid(s('entity'))&&(!c.connected||s('connected')==='on')&&(!c.age||+s('age')<60)
  const def=ok&&s('defrost')==='on', h=ok?+s('frequency'):0,
  action=a.hvac_action, cooling=action==='cooling'||action==='drying'||s('entity')==='cool'||s('entity')==='dry',
- running=ok&&(Number.isFinite(h)?h>0:['heating','cooling','drying'].includes(action)),
+ flag=s('operating'),
+ known=flag==='on'||flag==='off',
+ activeAction=['heating','cooling','drying'].includes(action),
+ running=ok&&(known?flag==='on':h>0||activeAction),
+ idle=ok&&(known?flag==='off':action==='idle'||s('entity')==='off'||action==='fan'),
  fan=s('fan'), blowing=ok&&!def&&s('entity')!=='off'&&(valid(fan)?!['OFF','STOP','0','NONE'].includes(fan.toUpperCase()):running||action==='fan'),
  mode=def?3:running?+cooling:blowing?2:4,
  color=['#ffaf62','#66ceff','#a4e7db','#9be5ff','#b4c5dc'][mode],
@@ -73,14 +77,15 @@ draw('wind',7,i=>'<path d="M'+(73+i*32)+' 250q0 52 '+((i-3)*14)+' 109"/>')
  put('outside',ok?fmt(s('outdoor'))+'°':'—')
  put('setpoint',ok&&valid(a.temperature)?'Mål '+fmt(a.temperature,Number.isInteger(a.temperature)?0:1)+'°':'')
  for(const [id,key,n] of [['watts','power',0],['hz','frequency',1],['energy','energy',1]])put(id,ok&&valid(s(key))?fmt(s(key),n)+' '+(obj(key).attributes.unit_of_measurement||''):'—')
+ if(ok&&running&&!(h>0))put('hz','Hz saknas')
  put('fanLabel',ok?'Fläkt · '+(valid(fan)?fan:'—'):'—')
- put('compLabel',!ok?'—':def?'Avfrostar':running?'Kompressor i drift':h===0?'Kompressor i vila':'Status saknas')
+ put('compLabel',!ok?'—':def?'Avfrostar':running?(known||h>0?'Kompressor i drift':'Drift enligt HA'):idle?'Kompressor i vila':'Status saknas')
  put('vane',ok?'Luftriktning　'+[s('vertical'),s('horizontal')].filter(valid).join('　'):'—')
  $('frost').style.display=mode===3?'':'none'
 $('wind').style.opacity=blowing?1:0;$('wind').style.animationDuration=(2.6-f*.9)+'s';$('wind').style.transform='skewX('+x*28+'deg) scaleY('+(1+y*.26)+')'
 $('blade').style.transform='translateY('+(!blowing?-8:y*4)+'px) scaleY('+(!blowing?2:1)+')'
 this.draw('vanes',15,i=>'<path stroke="#8195a5" stroke-width="3" d="M'+(61+i*15)+' 226l'+x*6+' 12"/>')
-$('rotor').style.animationPlayState=running&&!def?'running':'paused';$('rotor').style.animationDuration=(50/(h||1))+'s'
+$('rotor').style.animationPlayState=running&&!def?'running':'paused';$('rotor').style.animationDuration=(h>0?50/h:2)+'s'
 $('compressor').style.animation=running?'pulse '+(44/(h||40))+'s infinite':'none'
 $('loop').style.display=running?'':'none';$('loop').style.animationDirection=mode?'reverse':'normal'
 $('hot').style.stroke=running?(mode?'#58bfff':'#ff964b'):'#62778b';$('cold').style.stroke=running?(mode?'#ff964b':'#58bfff'):'#62778b'
